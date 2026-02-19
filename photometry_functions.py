@@ -48,10 +48,13 @@ def get_dFF(reference,signal,smooth_win=10, fs=100,remove=0,lambd=5e11,porder=10
   # Apply the sharp low-pass filter 
   reference = sharp_low_pass_filter(reference, cutoff=smooth_win, order=10 , fs=fs)
   signal = sharp_low_pass_filter(signal, cutoff=smooth_win, order=10 , fs=fs)
- # Remove slope using airPLS algorithm 
- # Bleaching correction
+  # Remove slope using airPLS algorithm 
+  # Bleaching correction
+  print("Starting airPLS on reference signal...")
   r_base=airPLS(reference,lambda_=lambd,porder=porder,itermax=itermax)
+  print("Finished airPLS on reference signal. Starting airPLS on signal...")
   s_base=airPLS(signal,lambda_=lambd,porder=porder,itermax=itermax) 
+  print("Finished airPLS on signal.") 
 
  # Remove baseline and the begining of recording
   reference = (reference[remove:] - r_base[remove:])
@@ -210,16 +213,21 @@ def WhittakerSmooth(x,w,lambda_,differences=1):
     output
         the fitted background vector
     '''
-    X=np.matrix(x)
-    m=X.size
-    i=np.arange(0,m)
-    E=eye(m,format='csc')
-    D=E[1:]-E[:-1] # numpy.diff() does not work with sparse matrix. This is a workaround.
-    W=diags(w,0,shape=(m,m))
-    A=csc_matrix(W+(lambda_*D.T*D))
-    B=csc_matrix(W*X.T)
-    background=spsolve(A,B)
-    return np.array(background)
+    from scipy.sparse.linalg import cg
+    
+    x = np.asarray(x)
+    m = x.size
+    E = eye(m, format='csc')
+    D = E[1:] - E[:-1] # numpy.diff() does not work with sparse matrix. This is a workaround.
+    W = diags(w, 0, shape=(m, m))
+    A = W + (lambda_ * D.T * D)
+    B = W @ x
+    print(f"Solving linear system with shape {A.shape}...")
+    background, info = cg(A, B)
+    if info != 0:
+        print(f"Warning: CG solver did not converge properly (info={info})")
+    
+    return background
 
 def airPLS(x, lambda_=100, porder=1, itermax=15):
     '''
@@ -237,6 +245,7 @@ def airPLS(x, lambda_=100, porder=1, itermax=15):
     m=x.shape[0]
     w=np.ones(m)
     for i in range(1,itermax+1):
+        print(f"airPLS iteration {i}/{itermax}")
         z=WhittakerSmooth(x,w,lambda_, porder)
         d=x-z
         dssn=np.abs(d[d<0].sum())
@@ -926,7 +935,7 @@ class PhotometryAnalysis:
         cutoff_freq = self.cutoff_freq_widget.value
         window_len = calculate_window_len(cutoff_freq, sample_rate)
         remove = int((self.remove_widget.value) * (sample_rate / 1000))
-        
+        print("Hiiiii")
         time_diff = np.diff(sig_df.Time)
         fs = 1 / np.mean(time_diff)  # Calculate sampling rate from the time intervals
 

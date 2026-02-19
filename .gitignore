@@ -1,12 +1,19 @@
 # Ignore the Data directory
 
 Data/
-
+FP_V20260212/Data/
+FP_V20260212/results/
+FP_V20260212/doric/
 !Data/CS/.gitkeep
 !Data/Knob/.gitkeep
 !Data/stim/.gitkeep
-
-
+*.png
+.cursorrules
+.clinerules
+*.csv
+*.xlsx
+*.txt
+*.pdf
 # Ignore the History directory
 History/
 

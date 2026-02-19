@@ -263,8 +263,10 @@ def classify_events(df, time_window=2,Event_type=None):
                 last_time = 0
                 group_start_time = current_time
                 group_start_sample = current_sample
-    elif Event_type.lower() == 'knob' or Event_type.lower() == 'cs':
+    elif Event_type.lower() == 'knob' or Event_type.lower() == 'level' or Event_type.lower() == 'cs':
         if Event_type.lower() == 'knob':
+            Event_types = ['Init','Success','Fail']
+        if Event_type.lower() == 'level':
             Event_types = ['Init','Success','Fail']
         if Event_type.lower() == 'cs':
             Event_types = ['Que','Reward','Omit']
@@ -317,8 +319,14 @@ def find_optimal_time_window(df,Event_type='Knob'):
     optimal_window = None
     min_unmatched_inits = float('inf')
     min_delta = float('inf')
-    if Event_type == 'Knob':
+    if Event_type.lower() == 'knob':
         Event_types = ['Init','Success','Fail']
+    elif Event_type.lower() == 'cs':
+        Event_types = ['Que','Reward','Omit']
+    elif Event_type.lower() == 'level':
+        Event_types = ['Init','Success','Fail']
+    else:
+        raise ValueError("Invalid Event_type. Choose 'Knob' or 'CS'.")
     # Test different time windows
     for window in np.arange(0.001, 2, 0.001):
         # Classify events using the current time window
@@ -360,7 +368,7 @@ def plot_and_save_seperated(isos_df,grabda_df,event_df,file_selector):
     plt.tight_layout()
 
     # Save file input and button
-    pltname = file_selector.file_path.split('.')[0]+'/Figs/'+'/raw_data_seperated.png'
+    pltname = file_selector.file_path.split('.')[0]+'./Figs'+'/raw_data_seperated.png'
     
     save_path_input = widgets.Text(
         value=pltname,
@@ -394,7 +402,7 @@ def plot_and_save(isos_df, grabda_df, event_df,file_selector):
     ax.set_ylabel('Intensity')
     ax.legend()
     plt.tight_layout()
-    filename = file_selector.file_path.split('.')[0]+'/Figs/'+'/raw_data_merged.png'
+    filename = file_selector.file_path.split('.')[0]+'./Figs'+'/raw_data_merged.png'
     # Save file input and button
     save_path_input = widgets.Text(
         value= filename,

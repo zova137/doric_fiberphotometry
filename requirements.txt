@@ -3,6 +3,6 @@ pandas
 matplotlib
 scipy
 seaborn
-sklearn
+scikit-learn
 h5py
 ipywidgets
