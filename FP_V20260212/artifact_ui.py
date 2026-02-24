@@ -127,11 +127,12 @@ class ArtifactUI:
     objects, so on_click handlers are registered exactly once – no stacking.
     """
 
-    def __init__(self, state, plot_window=60, signal_keys=('grabda_raw', 'isos_raw')):
+    def __init__(self, state, plot_window=60, signal_keys=('grabda_raw', 'isos_raw'), save_path=None):
         self.state        = state
         self.plot_window  = plot_window
         self.grabda_key   = signal_keys[0]
         self.isos_key     = signal_keys[1]
+        self.save_path    = save_path
         self._orig_grabda = state[self.grabda_key].copy()
         self._orig_isos   = state[self.isos_key].copy()
 
@@ -356,6 +357,14 @@ class ArtifactUI:
             ax.set_xlabel('Time (s)')
             ax.set_ylabel('Fluorescence (a.u.)')
         plt.tight_layout()
+        if hasattr(self, 'save_path') and self.save_path:
+            import os
+            try:
+                os.makedirs(os.path.dirname(self.save_path), exist_ok=True)
+                fig.savefig(self.save_path, format='svg', bbox_inches='tight')
+                print(f"✓ Saved plot to {self.save_path}")
+            except Exception as e:
+                print(f"Failed to save plot: {e}")
         display(fig)
         plt.close(fig)
 
@@ -405,12 +414,12 @@ _active_container = None   # the one VBox ever display()-ed
 # Public entry point
 # ─────────────────────────────────────────────────────────────────────────────
 
-def show(state, plot_window=60, signal_keys=('grabda_raw', 'isos_raw')):
+def show(state, plot_window=60, signal_keys=('grabda_raw', 'isos_raw'), save_path=None):
     """
     Create a fresh ArtifactUI and display it.
 
     Call this from the notebook cell:
-        artifact_ui.show(state, plot_window=PLOT_WINDOW, signal_keys=('grabda_down', 'isos_down'))
+        artifact_ui.show(state, plot_window=PLOT_WINDOW, signal_keys=('grabda_down', 'isos_down'), save_path=...)
 
     Tracks the active container and UI instance at *module level*, so the
     old widgets are properly closed even when ``state`` has been reset by
@@ -440,7 +449,7 @@ def show(state, plot_window=60, signal_keys=('grabda_raw', 'isos_raw')):
         _active_container = widgets.VBox()
 
     # ── Build fresh UI and swap into the container ───────────────────────
-    _active_ui = ArtifactUI(state, plot_window=plot_window, signal_keys=signal_keys)
+    _active_ui = ArtifactUI(state, plot_window=plot_window, signal_keys=signal_keys, save_path=save_path)
     _active_container.children = [_active_ui._build_ui()]
 
     # ── Only display() on the very first call ────────────────────────────

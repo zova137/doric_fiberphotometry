@@ -12,15 +12,16 @@ import scipy.signal
 
 import scipy.optimize
 
-def detrend_signal(data: np.ndarray, method: str = 'exp') -> np.ndarray:
+def detrend_signal(data: np.ndarray, method: str = 'exp', return_trend: bool = False) -> np.ndarray:
     """Detrend signal to remove photobleaching decay.
     
     Args:
         data: Signal data
         method: Detrending method ('exp' for double exponential, 'linear' for linear)
+        return_trend: If True, return (detrended, trend) tuple instead of just detrended
         
     Returns:
-        Detrended signal (data - trend)
+        Detrended signal (data - trend) or (detrended, trend) tuple
     """
     y = np.asarray(data)
     x = np.arange(len(y))
@@ -47,8 +48,11 @@ def detrend_signal(data: np.ndarray, method: str = 'exp') -> np.ndarray:
             trend = double_exp(x, *popt)
         except RuntimeError:
             print("⚠ Exponential fit failed, falling back to linear detrend")
-            trend = scipy.signal.detrend(y, type='linear')
-            return trend # detrend returns residual directly
+            detrended = scipy.signal.detrend(y, type='linear')
+            trend = y - detrended
+            if return_trend:
+                return (detrended, trend)
+            return detrended
             
     elif method == 'locreg' or method == 'rolling':
         # Simple rolling mean smoothing as trend
@@ -59,9 +63,16 @@ def detrend_signal(data: np.ndarray, method: str = 'exp') -> np.ndarray:
         
     else:
         # Default/Linear
-        return scipy.signal.detrend(y, type='linear')
+        detrended = scipy.signal.detrend(y, type='linear')
+        trend = y - detrended
+        if return_trend:
+            return (detrended, trend)
+        return detrended
     
-    return y - trend
+    detrended = y - trend
+    if return_trend:
+        return (detrended, trend)
+    return detrended
 
 def lowpass_filter(data: np.ndarray, fs: float, cutoff: float = 10.0, order: int = 2) -> np.ndarray:
     """Apply a low-pass butterworth filter to the data.
@@ -326,7 +337,7 @@ def estimate_processing_time(n_samples: int, method: str = 'airpls') -> str:
     return "unknown"
 
 
-def plot_motion_diagnostics(time_arr, grabda_arr, isos_arr, fs, window_s=20.0, step_s=1.0):
+def plot_motion_diagnostics(time_arr, grabda_arr, isos_arr, fs, window_s=20.0, step_s=1.0, save_path=None):
     """
     Generates diagnostic plots for motion correction (scatter, regression, rolling corr).
     Adapted from user-provided diagnostic script.
@@ -338,6 +349,7 @@ def plot_motion_diagnostics(time_arr, grabda_arr, isos_arr, fs, window_s=20.0, s
         fs: Sampling rate (Hz)
         window_s: Rolling window in seconds
         step_s: Rolling step in seconds
+        save_path: Optional path to save the SVG plot
     """
     import numpy as np
     import matplotlib.pyplot as plt
@@ -447,4 +459,14 @@ def plot_motion_diagnostics(time_arr, grabda_arr, isos_arr, fs, window_s=20.0, s
     ax4.legend()
 
     plt.tight_layout(rect=[0, 0.03, 1, 0.95])
+    
+    if save_path:
+        import os
+        try:
+            os.makedirs(os.path.dirname(save_path), exist_ok=True)
+            plt.savefig(save_path, format='svg', bbox_inches='tight')
+            print(f"✓ Saved diagnostics plot to {save_path}")
+        except Exception as e:
+            print(f"Failed to save plot: {e}")
+            
     plt.show()    
